@@ -11,9 +11,11 @@ import { HUD_ITEMS } from './constants.js';
 /**
  * Desenha o HUD de habilidades (Q, W, E, R) no canto superior esquerdo do canvas.
  */
-export function drawHud(ctx, state, drawArmoryIcon) {
+export function drawHud(ctx, state, drawArmoryIcon, clearBg = false) {
     ctx.save();
-    ctx.clearRect(0, 0, 160, 40);
+    if (clearBg) {
+        ctx.clearRect(0, 0, 160, 40);
+    }
     ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'top';
 
@@ -56,8 +58,9 @@ export function handleHudTouch(canvas, clientX, clientY, onSelect) {
         return false;
     }
 
-    // Coordenadas lógicas do canvas (600x185)
-    const scaleX = 600 / rect.width;
+    // Coordenadas lógicas do canvas (respeita largura dinâmica e altura 185)
+    const logicalWidth = canvas.width ? (canvas.width / (window.devicePixelRatio || 1)) : 600;
+    const scaleX = logicalWidth / rect.width;
     const scaleY = 185 / rect.height;
     const x = (clientX - rect.left) * scaleX;
     const y = (clientY - rect.top) * scaleY;

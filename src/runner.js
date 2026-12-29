@@ -72,7 +72,12 @@ import { pollGamepadState } from './gamepad.js';
         this.projectiles = [];
         this.rangedCooldown = 0;
         this.gifts = [];
+        this.particles = [];
         this.giftSpawnTimer = 0;
+        this.muted = false;
+        try {
+            this.muted = localStorage.getItem('dino404_muted') === '1';
+        } catch (e) {}
         this.inventory = { shield: 0, ghost: 0, sword: 0, magic: 0 };
         try {
             var savedInv = JSON.parse(localStorage.getItem('dino404_inventory'));
@@ -357,8 +362,14 @@ import { pollGamepadState } from './gamepad.js';
          * Load and decode base 64 encoded sounds.
          */
         loadSounds: function () {
-            if (!IS_IOS && !this.audioContext) {
-                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            if (!this.audioContext) {
+                var AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.audioContext = new AudioCtx();
+                }
+            }
+            if (this.audioContext && this.audioContext.state === 'suspended') {
+                this.audioContext.resume().catch(function () {});
             }
         },
 
@@ -661,7 +672,7 @@ import { pollGamepadState } from './gamepad.js';
                     this.distanceRan += this.currentSpeed * deltaTime / this.msPerFrame;
 
                     if (this.currentSpeed < this.config.MAX_SPEED) {
-                        this.currentSpeed += this.config.ACCELERATION;
+                        this.currentSpeed += this.config.ACCELERATION * (deltaTime / this.msPerFrame);
                     }
                 } else {
                     this.gameOver();
@@ -1032,7 +1043,7 @@ import { pollGamepadState } from './gamepad.js';
         },
 
         playTone: function (type, startFreq, endFreq, durationSec, volume) {
-            if (!this.audioContext) return;
+            if (!this.audioContext || this.muted) return;
             try {
                 var now = this.audioContext.currentTime;
                 var pitch = 1 + (Math.random() * 0.06 - 0.03);
@@ -1220,6 +1231,15 @@ import { pollGamepadState } from './gamepad.js';
                 this.drawArmoryIcon(ctx, gf.reward, gf.x, gf.y, 20);
             }
 
+            // Desenha partículas de impacto
+            for (var pt = 0; pt < this.particles.length; pt++) {
+                var part = this.particles[pt];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, part.life / 350);
+                ctx.fillRect(part.x, part.y, part.size, part.size);
+                ctx.restore();
+            }
+
             // Desenha HUD de habilidades no canto superior esquerdo (alinhado ao HI score)
             drawHud(ctx, {
                 inventory: this.inventory,
@@ -1231,7 +1251,7 @@ import { pollGamepadState } from './gamepad.js';
                 rangedCooldown: this.rangedCooldown,
                 equippedWeaponKey: this.equippedWeapon.key,
                 equippedDefense: this.equippedDefense
-            }, this.drawArmoryIcon.bind(this));
+            }, this.drawArmoryIcon.bind(this), !this.playing);
 
             // Draw shield
             if (this.shieldTimer > 0) {
@@ -1437,6 +1457,7 @@ import { pollGamepadState } from './gamepad.js';
                 this.playCount++;
                 this.runningTime = 0;
                 this.playing = true;
+                this.paused = false;
                 this.crashed = false;
                 this.distanceRan = 0;
                 this.setSpeed(this.config.SPEED);
@@ -1770,7 +1791,7 @@ import { pollGamepadState } from './gamepad.js';
         // Ajusta as bounding boxes considerando a borda branca de 1px ao redor do dino e obstáculos.
         _tRexBox.x = tRex.xPos + 1;
         _tRexBox.y = tRex.yPos + 1;
-        _tRexBox.width = tRex.config.WIDTH - 2;
+        _tRexBox.width = (tRex.ducking ? tRex.config.WIDTH_DUCK : tRex.config.WIDTH) - 2;
         _tRexBox.height = tRex.config.HEIGHT - 2;
 
         _obstacleBox.x = obstacle.xPos + 1;
@@ -2856,7 +2877,7 @@ import { pollGamepadState } from './gamepad.js';
          */
         update: function (speed) {
             if (!this.remove) {
-                this.xPos -= Math.ceil(speed);
+                this.xPos -= speed;
                 this.draw();
 
                 // Mark as removeable if no longer in the canvas.

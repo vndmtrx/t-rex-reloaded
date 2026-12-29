@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="t-rex-reloaded — T-Rex Runner com combate, defesa, power-ups e Web Audio API.">
   <title>t-rex-reloaded</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ctext y='20' font-size='20'%3E🦖%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="index.css">
   <style>
     :root {
@@ -21,14 +24,29 @@
       --muted: #9a9a9a;
     }
     [data-theme="dark"] #main-frame-error canvas,
-    [data-theme="dark"] .page-header-logo {
+    [data-theme="dark"] .page-header-logo,
+    body.inverted #main-frame-error canvas {
       filter: invert(0.88);
     }
-    .theme-toggle-btn {
+    [data-theme="dark"] body.inverted #main-frame-error canvas {
+      filter: none;
+    }
+    [data-theme="dark"] .mobile-combat-btn {
+      background: rgba(30, 30, 30, 0.78);
+      color: var(--dino);
+    }
+    [data-theme="dark"] .mobile-combat-btn:active {
+      background: rgba(55, 55, 55, 0.92);
+    }
+    .floating-controls {
       position: fixed;
       right: 18px;
       bottom: 18px;
       z-index: 50;
+      display: flex;
+      gap: 8px;
+    }
+    .theme-toggle-btn {
       width: 40px;
       height: 40px;
       border-radius: 50%;
@@ -41,6 +59,7 @@
       cursor: pointer;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
       transition: transform 0.15s ease, background 0.15s ease;
+      font-size: 15px;
     }
     .theme-toggle-btn:hover {
       transform: scale(1.06);
@@ -298,11 +317,23 @@
     <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   </div>
 
-  <button type="button" id="theme-toggle" class="theme-toggle-btn" title="Alternar tema" aria-label="Alternar tema">
-    <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-      <path id="theme-icon-path"></path>
-    </svg>
-  </button>
+  <div class="floating-controls">
+    <button type="button" id="pause-toggle" class="theme-toggle-btn" title="Pausar / Retomar (P)" aria-label="Pausar ou retomar">⏸</button>
+    <button type="button" id="mute-toggle" class="theme-toggle-btn" title="Silenciar / Ativar som (M)" aria-label="Silenciar ou ativar som">🔊</button>
+    <button type="button" id="theme-toggle" class="theme-toggle-btn" title="Alternar tema" aria-label="Alternar tema">
+      <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path id="theme-icon-path"></path>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
 
   <script>
     (function () {

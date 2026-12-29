@@ -1,0 +1,42 @@
+const CACHE_NAME = 't-rex-reloaded-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './index.css',
+  './index.js',
+  './manifest.webmanifest',
+  './src/constants.js',
+  './src/audio.js',
+  './src/combat.js',
+  './src/combat/defense.js',
+  './src/combat/attack.js',
+  './src/hud.js',
+  './src/gamepad.js',
+  './src/runner.js',
+  './assets/default_100_percent/100-offline-sprite.png',
+  './assets/default_200_percent/200-offline-sprite.png',
+  './assets/default_200_percent/200-disabled.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
+  );
+});

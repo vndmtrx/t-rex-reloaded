@@ -1,0 +1,16 @@
+{
+  "name": "t-rex-reloaded",
+  "short_name": "t-rex-reloaded",
+  "description": "T-Rex Runner estendido com combate, defesa, power-ups e Web Audio API.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7f7f7",
+  "theme_color": "#535353",
+  "icons": [
+    {
+      "src": "assets/default_200_percent/200-disabled.png",
+      "sizes": "224x144",
+      "type": "image/png"
+    }
+  ]
+}
