@@ -892,14 +892,14 @@ import { pollGamepadState } from './gamepad.js';
         },
 
         spawnParticles: function (x, y) {
-            for (var i = 0; i < 10; i++) {
+            for (var i = 0; i < 14; i++) {
                 this.particles.push({
                     x: x,
                     y: y,
-                    vx: (Math.random() - 0.3) * 4.5,
-                    vy: -Math.random() * 4 - 1,
-                    size: 3,
-                    life: 350
+                    vx: (Math.random() - 0.3) * 5,
+                    vy: -Math.random() * 5 - 1.5,
+                    size: 4,
+                    life: 550
                 });
             }
         },
@@ -989,7 +989,7 @@ import { pollGamepadState } from './gamepad.js';
             for (var pt = 0; pt < this.particles.length; pt++) {
                 var part = this.particles[pt];
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, part.life / 350);
+                ctx.globalAlpha = Math.max(0, part.life / 550);
                 ctx.fillRect(part.x, part.y, part.size, part.size);
                 ctx.restore();
             }
