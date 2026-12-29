@@ -5,6 +5,7 @@
 // Based on the original Chromium T-Rex Runner (extracted by @liuwayong).
 // Modified and extended version (c) 2026 vndmtrx — all modifications
 // (combat system, HUD, power-ups, Web Audio SFX, localStorage) by vndmtrx.
+
 import { STORAGE_KEYS, HUD_ITEMS, GIFT_POOL, GIFT_HEIGHTS } from './constants.js';
 import { playSynthSfx as synthSfx } from './audio.js';
 import {
