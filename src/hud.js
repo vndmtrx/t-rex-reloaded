@@ -13,7 +13,7 @@ import { HUD_ITEMS } from './constants.js';
  */
 export function drawHud(ctx, state, drawArmoryIcon) {
     ctx.save();
-    ctx.clearRect(6, 4, 140, 32);
+    ctx.clearRect(0, 0, 160, 40);
     ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'top';
 
