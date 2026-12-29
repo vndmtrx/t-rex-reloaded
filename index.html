@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>t-rex-reloaded</title>
+  <link rel="stylesheet" href="index.css">
+  <style>
+    :root {
+      --dino: #535353;
+      --bg: #f7f7f7;
+      --card: #ffffff;
+      --border: #d0d0d0;
+      --muted: #8a8a8a;
+    }
+    * { box-sizing: border-box; }
+    body.offline {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--bg);
+      color: var(--dino);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .page-wrap {
+      width: 100%;
+      max-width: 604px;
+      text-align: center;
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.75rem;
+      font-size: 0.9rem;
+    }
+    #main-frame-error.interstitial-wrapper,
+    .arcade-mode #main-frame-error.interstitial-wrapper {
+      position: relative;
+      background: var(--card);
+      border: 2px solid var(--dino);
+      border-radius: 6px;
+      padding: 0;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 100%;
+      height: 189px;
+      overflow: hidden;
+      text-align: left;
+    }
+    .hud-armory {
+      position: absolute;
+      top: 7px;
+      left: 10px;
+      z-index: 20;
+      display: flex;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+    }
+    .hud-armory .key {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+    }
+    .hud-armory .key.unlocked {
+      background: transparent;
+    }
+    .hud-armory .key.selected {
+      box-shadow: none;
+      background: transparent;
+      border-bottom: 2px solid var(--dino);
+      border-radius: 0;
+    }
+    .hud-armory .key svg {
+      width: 15px;
+      height: 15px;
+    }
+    .hud-armory .key .letter {
+      top: 1px;
+      left: 3px;
+      font-size: 0.52rem;
+    }
+    .hud-armory .key .count {
+      bottom: 1px;
+      right: 3px;
+      font-size: 0.52rem;
+    }
+    .offline .runner-container,
+    .arcade-mode .runner-container {
+      left: 0 !important;
+      right: 0 !important;
+      top: 0 !important;
+      margin: 0 !important;
+      width: 600px !important;
+      transform: none !important;
+      max-width: 100% !important;
+    }
+    .offline .runner-canvas {
+      left: 0;
+    }
+    .controls-hint {
+      margin: 0.75rem 0 1.25rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .armory {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .armory-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.75rem;
+    }
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .key {
+      width: 46px;
+      height: 46px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.35;
+      background: #fafafa;
+      user-select: none;
+    }
+    .key.unlocked {
+      opacity: 1;
+      border-color: var(--dino);
+      background: #fff;
+      cursor: pointer;
+    }
+    .key.selected {
+      box-shadow: 0 0 0 2px var(--dino);
+      background: #f0f0f0;
+    }
+    .key .letter {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+    .key .count {
+      position: absolute;
+      bottom: 2px;
+      right: 5px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .key svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--dino);
+    }
+    .status-line {
+      margin-top: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--dino);
+    }
+  </style>
+  <script src="index.js"></script>
+</head>
+<body id="t" class="offline">
+  <div class="page-wrap">
+    <div class="page-header">
+      <div><strong>t-rex-reloaded</strong></div>
+    </div>
+
+    <div id="main-frame-error" class="interstitial-wrapper">
+      <div id="main-content">
+        <div class="icon icon-offline" alt=""></div>
+      </div>
+      <div id="offline-resources">
+        <img id="offline-resources-1x" src="assets/default_100_percent/100-offline-sprite.png">
+        <img id="offline-resources-2x" src="assets/default_200_percent/200-offline-sprite.png">
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      Espaço/↑ pular • ↓ abaixar • ← defender • → atacar • QWER selecionar
+    </div>
+  </div>
+</body>
+</html>
