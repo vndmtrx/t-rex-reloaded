@@ -781,6 +781,7 @@ import { pollGamepadState } from './gamepad.js';
                     selectCombatItem(this, itemId);
                     this.drawCombat();
                 })) {
+                    e.preventDefault();
                     return;
                 }
             }

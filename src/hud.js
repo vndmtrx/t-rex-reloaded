@@ -55,19 +55,19 @@ export function handleHudTouch(canvas, clientX, clientY, onSelect) {
         return false;
     }
 
-    // Coordenadas lógicas do canvas (600x150)
+    // Coordenadas lógicas do canvas (600x185)
     const scaleX = 600 / rect.width;
-    const scaleY = 150 / rect.height;
+    const scaleY = 185 / rect.height;
     const x = (clientX - rect.left) * scaleX;
     const y = (clientY - rect.top) * scaleY;
 
-    if (y < 2 || y > 36) {
+    if (y < 0 || y > 50) {
         return false;
     }
 
     for (let h = 0; h < HUD_ITEMS.length; h++) {
         const hx = 10 + h * 32;
-        if (x >= hx - 2 && x <= hx + 28) {
+        if (x >= hx - 4 && x <= hx + 28) {
             onSelect(HUD_ITEMS[h].id);
             return true;
         }
