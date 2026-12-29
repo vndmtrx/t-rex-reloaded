@@ -592,7 +592,7 @@ import { pollGamepadState } from './gamepad.js';
                             this.loadSounds();
                             this.playing = true;
                         }
-                        this.playTone('square', 260, 580, 0.11, 0.08);
+                        this.playSfx('jump');
                         this.tRex.startJump(this.currentSpeed);
                     } else if (this.crashed) {
                         this.restart();
@@ -685,7 +685,7 @@ import { pollGamepadState } from './gamepad.js';
                     Math.ceil(this.distanceRan));
 
                 if (playAchievementSound) {
-                    this.playScoreSfx();
+                    this.playSfx('score');
                 }
 
                 this.drawCombat();
@@ -813,7 +813,7 @@ import { pollGamepadState } from './gamepad.js';
                     }
                     //  Play sound effect and jump on starting the game for the first time.
                     if (!this.tRex.jumping && !this.tRex.ducking) {
-                        this.playTone('square', 260, 580, 0.11, 0.08);
+                        this.playSfx('jump');
                         this.tRex.startJump(this.currentSpeed);
                     }
                 }
@@ -831,7 +831,7 @@ import { pollGamepadState } from './gamepad.js';
                     this.tRex.setSpeedDrop();
                 } else if (!this.tRex.jumping && !this.tRex.ducking) {
                     // Duck.
-                    this.playTone('sawtooth', 320, 150, 0.05, 0.07);
+                    this.playSfx('duck');
                     this.tRex.setDuck(true);
                 }
             }
@@ -884,197 +884,21 @@ import { pollGamepadState } from './gamepad.js';
         },
 
         triggerAttack: function () {
-            var key = this.equippedWeapon.key;
-            if ((this.inventory[key] || 0) <= 0) return;
-
-            if (this.equippedWeapon.type === 'melee') {
-                if (this.meleeCooldown <= 0 && this.meleeTimer <= 0) {
-                    this.meleeTimer = 180;
-                    this.inventory[key]--;
-                    this.saveInventory();
-                    this.updateArmoryUI();
-                    this.playTone('triangle', 520, 140, 0.09, 0.14);
-                }
-            } else {
-                if (this.rangedCooldown <= 0) {
-                    this.projectiles.push({
-                        x: this.tRex.xPos + this.tRex.config.WIDTH,
-                        y: this.tRex.yPos + (this.tRex.ducking ? 18 : 22),
-                        width: 14,
-                        height: 4,
-                        speed: 9
-                    });
-                    this.rangedCooldown = 800;
-                    this.inventory[key]--;
-                    this.saveInventory();
-                    this.updateArmoryUI();
-                    this.playTone('square', 880, 220, 0.12, 0.1);
-                }
-            }
+            activateAttack(this);
         },
 
         triggerShield: function () {
-            var def = this.equippedDefense || 'shield';
-            if ((this.inventory[def] || 0) <= 0) return;
-            if (def === 'shield') {
-                if (this.shieldCooldown <= 0 && this.shieldTimer <= 0) {
-                    this.shieldTimer = 2000;
-                    this.inventory.shield--;
-                    this.saveInventory();
-                    this.updateArmoryUI();
-                    this.playTone('square', 140, 720, 0.45, 0.07);
-                }
-            } else {
-                if (this.ghostCooldown <= 0 && this.ghostTimer <= 0) {
-                    this.ghostTimer = 1000;
-                    this.inventory.ghost--;
-                    this.saveInventory();
-                    this.updateArmoryUI();
-                    this.playGhostSfx();
-                }
-            }
+            activateDefense(this);
         },
 
         /**
-         * Sintetiza e reproduz o efeito sonoro etéreo do modo Fantasma (W)
-         * usando ruído branco filtrado com Buffer reutilizado em cache.
+         * Reproduz efeito sonoro sintetizado via módulo src/audio.js.
+         * @param {string} type Nome do efeito sonoro.
          */
-        playGhostSfx: function () {
-            if (!this.audioContext) return;
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const dur = 0.45;
-                if (!this._ghostNoiseBuffer) {
-                    const bufferSize = Math.floor(ctx.sampleRate * dur);
-                    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-                    const data = buffer.getChannelData(0);
-                    for (let i = 0; i < bufferSize; i++) {
-                        data[i] = Math.random() * 2 - 1;
-                    }
-                    this._ghostNoiseBuffer = buffer;
-                }
-                const noise = ctx.createBufferSource();
-                noise.buffer = this._ghostNoiseBuffer;
-
-                const filter = ctx.createBiquadFilter();
-                filter.type = 'bandpass';
-                filter.Q.setValueAtTime(2.5, now);
-                filter.frequency.setValueAtTime(1800, now);
-                filter.frequency.exponentialRampToValueAtTime(300, now + dur);
-
-                const gain = ctx.createGain();
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.exponentialRampToValueAtTime(0.18, now + 0.05);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-                noise.connect(filter);
-                filter.connect(gain);
-                gain.connect(ctx.destination);
-                noise.start(now);
-                noise.stop(now + dur);
-            } catch (e) {}
-        },
-
-        /**
-         * Reproduz o som de coleta de power-up (moeda) com leve variação de pitch.
-         */
-        playCoinSfx: function () {
-            if (!this.audioContext) return;
-            try {
-                const now = this.audioContext.currentTime;
-                const pitch = 1 + (Math.random() * 0.06 - 0.03);
-                const osc = this.audioContext.createOscillator();
-                const gain = this.audioContext.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(987.77 * pitch, now);
-                osc.frequency.setValueAtTime(1975.53 * pitch, now + 0.06);
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.exponentialRampToValueAtTime(0.15, now + 0.005);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-                osc.connect(gain);
-                gain.connect(this.audioContext.destination);
-                osc.start(now);
-                osc.stop(now + 0.14);
-            } catch (e) {}
-        },
-
-        playRestartSfx: function () {
-            if (!this.audioContext) return;
-            try {
-                var notes = [
-                    { f: 523.25, t: 0.00, d: 0.08 },
-                    { f: 523.25, t: 0.10, d: 0.08 },
-                    { f: 523.25, t: 0.20, d: 0.08 },
-                    { f: 783.99, t: 0.30, d: 0.36 }
-                ];
-                var base = this.audioContext.currentTime;
-                for (var i = 0; i < notes.length; i++) {
-                    var n = notes[i];
-                    var osc = this.audioContext.createOscillator();
-                    var gain = this.audioContext.createGain();
-                    osc.type = 'square';
-                    osc.frequency.setValueAtTime(n.f, base + n.t);
-                    gain.gain.setValueAtTime(0.0001, base + n.t);
-                    gain.gain.exponentialRampToValueAtTime(0.11, base + n.t + 0.008);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, base + n.t + n.d);
-                    osc.connect(gain);
-                    gain.connect(this.audioContext.destination);
-                    osc.start(base + n.t);
-                    osc.stop(base + n.t + n.d + 0.01);
-                }
-            } catch (e) {}
-        },
-
-        playScoreSfx: function () {
-            if (!this.audioContext) return;
-            try {
-                var now = this.audioContext.currentTime;
-                var osc = this.audioContext.createOscillator();
-                var gain = this.audioContext.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(1046.5, now);
-                osc.frequency.setValueAtTime(1567.98, now + 0.07);
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.exponentialRampToValueAtTime(0.12, now + 0.005);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-                osc.connect(gain);
-                gain.connect(this.audioContext.destination);
-                osc.start(now);
-                osc.stop(now + 0.19);
-            } catch (e) {}
-        },
-
-        spawnParticles: function (x, y) {
-            for (var i = 0; i < 10; i++) {
-                this.particles.push({
-                    x: x,
-                    y: y,
-                    vx: (Math.random() - 0.3) * 4.5,
-                    vy: -Math.random() * 4 - 1,
-                    size: 3,
-                    life: 350
-                });
+        playSfx: function (type) {
+            if (!this.muted) {
+                synthSfx(this.audioContext, type);
             }
-        },
-
-        playTone: function (type, startFreq, endFreq, durationSec, volume) {
-            if (!this.audioContext || this.muted) return;
-            try {
-                var now = this.audioContext.currentTime;
-                var pitch = 1 + (Math.random() * 0.06 - 0.03);
-                var osc = this.audioContext.createOscillator();
-                var gain = this.audioContext.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(startFreq * pitch, now);
-                osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq * pitch), now + durationSec);
-                gain.gain.setValueAtTime(volume, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-                osc.connect(gain);
-                gain.connect(this.audioContext.destination);
-                osc.start(now);
-                osc.stop(now + durationSec);
-            } catch (e) {}
         },
 
         /**
@@ -1083,72 +907,8 @@ import { pollGamepadState } from './gamepad.js';
          * @param {number} deltaTime Tempo decorrido desde o último frame (ms).
          */
         updateCombat: function (deltaTime) {
-            if (this.meleeTimer > 0) {
-                this.meleeTimer = Math.max(0, this.meleeTimer - deltaTime);
-                if (this.meleeTimer === 0) this.meleeCooldown = 400;
-            } else if (this.meleeCooldown > 0) {
-                this.meleeCooldown = Math.max(0, this.meleeCooldown - deltaTime);
-            }
-
-            if (this.rangedCooldown > 0) this.rangedCooldown = Math.max(0, this.rangedCooldown - deltaTime);
-
-            if (this.shieldTimer > 0) {
-                this.shieldTimer = Math.max(0, this.shieldTimer - deltaTime);
-                if (this.shieldTimer === 0) this.shieldCooldown = 3000;
-            } else if (this.shieldCooldown > 0) {
-                this.shieldCooldown = Math.max(0, this.shieldCooldown - deltaTime);
-            }
-
-            if (this.ghostTimer > 0) {
-                this.ghostTimer = Math.max(0, this.ghostTimer - deltaTime);
-                if (this.ghostTimer === 0) this.ghostCooldown = 2000;
-            } else if (this.ghostCooldown > 0) {
-                this.ghostCooldown = Math.max(0, this.ghostCooldown - deltaTime);
-            }
-
-            const obstacles = this.horizon.obstacles;
-
-            // Colisão do ataque melee (Espada)
-            if (this.meleeTimer > 0 && obstacles.length > 0) {
-                const meleeX = this.tRex.xPos + this.tRex.config.WIDTH - 4;
-                const meleeY = this.tRex.yPos;
-                const meleeW = 34;
-                const meleeH = this.tRex.config.HEIGHT;
-                for (let i = obstacles.length - 1; i >= 0; i--) {
-                    const obs = obstacles[i];
-                    const obsW = obs.typeConfig.width * obs.size;
-                    if (meleeX < obs.xPos + obsW &&
-                        meleeX + meleeW > obs.xPos &&
-                        meleeY < obs.yPos + obs.typeConfig.height &&
-                        meleeY + meleeH > obs.yPos) {
-                        this.spawnParticles(obs.xPos + obsW / 2, obs.yPos + obs.typeConfig.height / 2);
-                        obstacles.splice(i, 1);
-                    }
-                }
-            }
-
-            // Atualização e colisão de projéteis mágicos (Ranged)
-            for (let p = this.projectiles.length - 1; p >= 0; p--) {
-                const proj = this.projectiles[p];
-                proj.x += proj.speed * (deltaTime / this.msPerFrame);
-                if (proj.x > this.dimensions.WIDTH) {
-                    this.projectiles.splice(p, 1);
-                    continue;
-                }
-                for (let j = obstacles.length - 1; j >= 0; j--) {
-                    const o = obstacles[j];
-                    const oW = o.typeConfig.width * o.size;
-                    if (proj.x < o.xPos + oW &&
-                        proj.x + proj.width > o.xPos &&
-                        proj.y < o.yPos + o.typeConfig.height &&
-                        proj.y + proj.height > o.yPos) {
-                        this.spawnParticles(o.xPos + oW / 2, o.yPos + o.typeConfig.height / 2);
-                        obstacles.splice(j, 1);
-                        this.projectiles.splice(p, 1);
-                        break;
-                    }
-                }
-            }
+            updateDefense(this, deltaTime);
+            updateAttack(this, deltaTime);
 
             // Atualiza partículas de impacto
             for (var pt = this.particles.length - 1; pt >= 0; pt--) {
@@ -1188,7 +948,7 @@ import { pollGamepadState } from './gamepad.js';
                     this.inventory[gift.reward] = (this.inventory[gift.reward] || 0) + 1;
                     this.saveInventory();
                     this.updateArmoryUI();
-                    this.playCoinSfx();
+                    this.playSfx('pickup');
                     this.gifts.splice(g, 1);
                 }
             }
@@ -1201,61 +961,12 @@ import { pollGamepadState } from './gamepad.js';
         drawCombat: function () {
             const ctx = this.canvasCtx;
             ctx.save();
-            ctx.fillStyle = '#535353';
             ctx.strokeStyle = '#535353';
+            ctx.fillStyle = '#535353';
 
-            // Desenha estocada da espada + rastro de corte
-            if (this.meleeTimer > 0) {
-                const sx = this.tRex.xPos + this.tRex.config.WIDTH - 4;
-                const sy = this.tRex.yPos + 24;
-                const alpha = Math.min(1, this.meleeTimer / 180);
+            drawAttack(this, ctx);
+            drawDefense(this, ctx);
 
-                // Rastro de movimento (fade out)
-                ctx.save();
-                ctx.globalAlpha = alpha * 0.45;
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.arc(sx + 6, sy, 22, -Math.PI * 0.35, 0.05);
-                ctx.stroke();
-
-                ctx.globalAlpha = alpha * 0.22;
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(sx + 4, sy, 17, -Math.PI * 0.42, 0.05);
-                ctx.stroke();
-                ctx.restore();
-
-                // Cabo
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(sx, sy);
-                ctx.lineTo(sx + 6, sy);
-                ctx.stroke();
-                // Guarda
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.moveTo(sx + 6, sy - 5);
-                ctx.lineTo(sx + 6, sy + 5);
-                ctx.stroke();
-                // Lâmina
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(sx + 6, sy);
-                ctx.lineTo(sx + 28, sy);
-                ctx.stroke();
-            }
-
-            // Desenha projéteis mágicos (glifos Unicode crescentes)
-            ctx.font = 'bold 16px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.textBaseline = 'middle';
-            for (let i = 0; i < this.projectiles.length; i++) {
-                const p = this.projectiles[i];
-                const progress = p.x / this.dimensions.WIDTH;
-                const glyph = progress < 0.18 ? '\u{1F797}' : (progress < 0.35 ? '\u{1F798}' : '\u{1F799}');
-                ctx.fillText(glyph, p.x, p.y + p.height / 2);
-            }
-
-            // Desenha power-ups no ar
             for (let g = 0; g < this.gifts.length; g++) {
                 const gf = this.gifts[g];
                 this.drawArmoryIcon(ctx, gf.reward, gf.x, gf.y, 20);
@@ -1282,14 +993,6 @@ import { pollGamepadState } from './gamepad.js';
                 equippedWeaponKey: this.equippedWeapon.key,
                 equippedDefense: this.equippedDefense
             }, this.drawArmoryIcon.bind(this), !this.playing);
-
-            // Draw shield
-            if (this.shieldTimer > 0) {
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(this.tRex.xPos + this.tRex.config.WIDTH + 4, this.tRex.yPos + 22, 18, -Math.PI / 3, Math.PI / 3);
-                ctx.stroke();
-            }
 
             ctx.restore();
         },
@@ -1427,7 +1130,7 @@ import { pollGamepadState } from './gamepad.js';
          * Game over state.
          */
         gameOver: function () {
-            this.playTone('sawtooth', 300, 80, 0.3, 0.15);
+            this.playSfx('gameover');
             vibrate(200);
 
             this.stop();
@@ -1507,7 +1210,7 @@ import { pollGamepadState } from './gamepad.js';
                 this.rangedCooldown = 0;
                 this.gifts = [];
                 this.giftSpawnTimer = 0;
-                this.playRestartSfx();
+                this.playSfx('restart');
                 this.invert(true);
                 this.update();
             }

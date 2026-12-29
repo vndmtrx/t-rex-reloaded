@@ -9,62 +9,55 @@
 import { COMBAT_TIMINGS } from '../constants.js';
 
 /**
- * Ativa a defesa selecionada (Escudo ou Fantasma) se houver carga e não estiver em cooldown.
+ * Ativa a defesa equipada (Escudo ou Fantasma) se houver estoque e não estiver em cooldown.
  */
 export function activateDefense(runner) {
-    if (runner.crashed || !runner.started) {
-        return false;
-    }
+    const def = runner.equippedDefense || 'shield';
+    if ((runner.inventory[def] || 0) <= 0) return false;
 
-    const def = runner.equippedDefense;
     if (def === 'shield') {
-        if (runner.inventory.shield > 0 && runner.shieldTimer <= 0 && runner.shieldCooldown <= 0) {
-            runner.inventory.shield -= 1;
+        if (runner.shieldCooldown <= 0 && runner.shieldTimer <= 0) {
             runner.shieldTimer = COMBAT_TIMINGS.SHIELD_DURATION;
+            runner.inventory.shield--;
             runner.saveInventory();
-            runner.playSynthSfx('shield');
+            runner.updateArmoryUI();
+            runner.playSfx('shield');
             return true;
         }
-    } else if (def === 'ghost') {
-        if (runner.inventory.ghost > 0 && runner.ghostTimer <= 0 && runner.ghostCooldown <= 0) {
-            runner.inventory.ghost -= 1;
-            runner.ghostTimer = COMBAT_TIMINGS.GHOST_DURATION;
-            runner.saveInventory();
-            runner.playSynthSfx('ghost');
-            return true;
-        }
+    } else if (runner.ghostCooldown <= 0 && runner.ghostTimer <= 0) {
+        runner.ghostTimer = COMBAT_TIMINGS.GHOST_DURATION;
+        runner.inventory.ghost--;
+        runner.saveInventory();
+        runner.updateArmoryUI();
+        runner.playSfx('ghost');
+        return true;
     }
-
     return false;
 }
 
 /**
- * Atualiza timers e cooldowns de defesa a cada frame.
+ * Atualiza temporizadores e cooldowns pós-efeito de Escudo e Fantasma.
  */
 export function updateDefense(runner, deltaTime) {
     if (runner.shieldTimer > 0) {
         runner.shieldTimer = Math.max(0, runner.shieldTimer - deltaTime);
-        if (runner.shieldTimer === 0) {
-            runner.shieldCooldown = COMBAT_TIMINGS.SHIELD_COOLDOWN;
-        }
+        if (runner.shieldTimer === 0) runner.shieldCooldown = COMBAT_TIMINGS.SHIELD_COOLDOWN;
     } else if (runner.shieldCooldown > 0) {
         runner.shieldCooldown = Math.max(0, runner.shieldCooldown - deltaTime);
     }
 
     if (runner.ghostTimer > 0) {
         runner.ghostTimer = Math.max(0, runner.ghostTimer - deltaTime);
-        if (runner.ghostTimer === 0) {
-            runner.ghostCooldown = COMBAT_TIMINGS.GHOST_COOLDOWN;
-        }
+        if (runner.ghostTimer === 0) runner.ghostCooldown = COMBAT_TIMINGS.GHOST_COOLDOWN;
     } else if (runner.ghostCooldown > 0) {
         runner.ghostCooldown = Math.max(0, runner.ghostCooldown - deltaTime);
     }
 }
 
 /**
- * Desenha o escudo ativo ao redor do dinossauro.
+ * Desenha o arco de escudo à frente do dinossauro quando ativo.
  */
-export function drawDefense(ctx, runner) {
+export function drawDefense(runner, ctx) {
     if (runner.shieldTimer > 0) {
         ctx.save();
         ctx.lineWidth = 3;
