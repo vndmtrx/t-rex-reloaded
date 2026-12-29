@@ -132,13 +132,22 @@ export function playSynthSfx(audioContext, type) {
                 break;
             }
             case 'restart': {
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(300, now);
-                osc.frequency.exponentialRampToValueAtTime(500, now + 0.09);
-                gain.gain.setValueAtTime(0.08, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                const notes = [
+                    { freq: 523.25, t: 0.00, dur: 0.11 }, // C5
+                    { freq: 523.25, t: 0.13, dur: 0.11 }, // C5
+                    { freq: 523.25, t: 0.26, dur: 0.11 }, // C5
+                    { freq: 783.99, t: 0.39, dur: 0.36 }  // G5
+                ];
+                osc.type = 'square';
+                for (let i = 0; i < notes.length; i++) {
+                    const n = notes[i];
+                    osc.frequency.setValueAtTime(n.freq, now + n.t);
+                    gain.gain.setValueAtTime(0.0001, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.11, now + n.t + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
+                }
                 osc.start(now);
-                osc.stop(now + 0.1);
+                osc.stop(now + 0.78);
                 break;
             }
         }
