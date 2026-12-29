@@ -891,6 +891,19 @@ import { pollGamepadState } from './gamepad.js';
             activateDefense(this);
         },
 
+        spawnParticles: function (x, y) {
+            for (var i = 0; i < 10; i++) {
+                this.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.3) * 4.5,
+                    vy: -Math.random() * 4 - 1,
+                    size: 3,
+                    life: 350
+                });
+            }
+        },
+
         /**
          * Reproduz efeito sonoro sintetizado via módulo src/audio.js.
          * @param {string} type Nome do efeito sonoro.
