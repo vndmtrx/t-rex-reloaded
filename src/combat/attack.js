@@ -12,12 +12,13 @@ import { COMBAT_TIMINGS } from '../constants.js';
  * Ativa o ataque equipado (Espada melee ou Magia ranged) se houver estoque e não estiver em cooldown.
  */
 export function activateAttack(runner) {
+    if (!runner || !runner.playing || runner.crashed) return false;
     const key = runner.equippedWeapon.key;
     if ((runner.inventory[key] || 0) <= 0) return false;
 
     if (runner.equippedWeapon.type === 'melee') {
         if (runner.meleeCooldown <= 0 && runner.meleeTimer <= 0) {
-            runner.meleeTimer = COMBAT_TIMINGS.MELEE_DURATION;
+            runner.meleeTimer = COMBAT_TIMINGS.SWORD_DURATION;
             runner.inventory[key]--;
             runner.saveInventory();
             runner.updateArmoryUI();
@@ -32,7 +33,7 @@ export function activateAttack(runner) {
             height: 4,
             speed: 9
         });
-        runner.rangedCooldown = COMBAT_TIMINGS.RANGED_COOLDOWN;
+        runner.rangedCooldown = COMBAT_TIMINGS.MAGIC_COOLDOWN;
         runner.inventory[key]--;
         runner.saveInventory();
         runner.updateArmoryUI();
@@ -48,7 +49,7 @@ export function activateAttack(runner) {
 export function updateAttack(runner, deltaTime) {
     if (runner.meleeTimer > 0) {
         runner.meleeTimer = Math.max(0, runner.meleeTimer - deltaTime);
-        if (runner.meleeTimer === 0) runner.meleeCooldown = COMBAT_TIMINGS.MELEE_COOLDOWN;
+        if (runner.meleeTimer === 0) runner.meleeCooldown = COMBAT_TIMINGS.SWORD_COOLDOWN;
     } else if (runner.meleeCooldown > 0) {
         runner.meleeCooldown = Math.max(0, runner.meleeCooldown - deltaTime);
     }
@@ -108,23 +109,48 @@ export function updateAttack(runner, deltaTime) {
 export function drawAttack(runner, ctx) {
     if (runner.meleeTimer > 0) {
         ctx.save();
-        const tx = runner.tRex.xPos + runner.tRex.config.WIDTH;
-        const ty = runner.tRex.yPos + (runner.tRex.ducking ? 18 : 22);
-        const progress = 1 - (runner.meleeTimer / COMBAT_TIMINGS.MELEE_DURATION);
+        const sx = runner.tRex.xPos + runner.tRex.config.WIDTH - 4;
+        const ty = runner.tRex.yPos + (runner.tRex.ducking ? 30 : 22);
+        const alpha = Math.min(1, runner.meleeTimer / COMBAT_TIMINGS.SWORD_DURATION);
 
         ctx.strokeStyle = '#535353';
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = 'round';
+
+        // Rastro de corte (fade out)
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(tx - 4, ty - 2);
-        ctx.lineTo(tx + 24, ty + 4);
+        ctx.arc(sx + 6, ty, 22, -Math.PI * 0.35, 0.05);
         ctx.stroke();
 
-        ctx.globalAlpha = 0.65 * (1 - progress);
+        ctx.globalAlpha = alpha * 0.22;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(sx + 4, ty, 17, -Math.PI * 0.42, 0.05);
+        ctx.stroke();
+        ctx.restore();
+
+        // Cabo
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(tx + 4, ty + 2, 26, -Math.PI / 3, Math.PI / 4);
+        ctx.moveTo(sx, ty);
+        ctx.lineTo(sx + 6, ty);
         ctx.stroke();
+
+        // Guarda
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(sx + 6, ty - 5);
+        ctx.lineTo(sx + 6, ty + 5);
+        ctx.stroke();
+
+        // Lâmina
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sx + 6, ty);
+        ctx.lineTo(sx + 28, ty);
+        ctx.stroke();
+
         ctx.restore();
     }
 

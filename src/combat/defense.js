@@ -12,6 +12,7 @@ import { COMBAT_TIMINGS } from '../constants.js';
  * Ativa a defesa equipada (Escudo ou Fantasma) se houver estoque e não estiver em cooldown.
  */
 export function activateDefense(runner) {
+    if (!runner || !runner.playing || runner.crashed) return false;
     const def = runner.equippedDefense || 'shield';
     if ((runner.inventory[def] || 0) <= 0) return false;
 

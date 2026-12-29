@@ -23,7 +23,8 @@ export function selectCombatItem(runner, itemId) {
     if (itemId === 'sword' || itemId === 'magic') {
         runner.equippedWeapon = {
             key: itemId,
-            type: itemId === 'sword' ? 'melee' : 'ranged'
+            type: itemId === 'sword' ? 'melee' : 'ranged',
+            name: itemId === 'sword' ? 'Espada (Melee)' : 'Magia (Arremessável)'
         };
         return true;
     }

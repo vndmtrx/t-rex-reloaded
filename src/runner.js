@@ -6,7 +6,7 @@
 // Modified and extended version (c) 2026 vndmtrx — all modifications
 // (combat system, HUD, power-ups, Web Audio SFX, localStorage) by vndmtrx.
 
-import { STORAGE_KEYS, HUD_ITEMS, GIFT_POOL, GIFT_HEIGHTS } from './constants.js';
+import { STORAGE_KEYS, HUD_ITEMS, GIFT_POOL, GIFT_HEIGHTS, COMBAT_TIMINGS } from './constants.js';
 import { playSynthSfx as synthSfx } from './audio.js';
 import {
     activateDefense,
@@ -55,7 +55,7 @@ import { pollGamepadState } from './gamepad.js';
 
         this.highestScore = 0;
         try {
-            var savedHighScore = parseInt(localStorage.getItem('dino404_high_score'), 10);
+            var savedHighScore = parseInt(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE), 10);
             if (!isNaN(savedHighScore) && savedHighScore > 0) {
                 this.highestScore = savedHighScore;
             }
@@ -80,7 +80,7 @@ import { pollGamepadState } from './gamepad.js';
         } catch (e) {}
         this.inventory = { shield: 0, ghost: 0, sword: 0, magic: 0 };
         try {
-            var savedInv = JSON.parse(localStorage.getItem('dino404_inventory'));
+            var savedInv = JSON.parse(localStorage.getItem(STORAGE_KEYS.INVENTORY));
             if (savedInv && typeof savedInv === 'object') {
                 if (typeof savedInv.shield === 'number') this.inventory.shield = savedInv.shield;
                 if (typeof savedInv.ghost === 'number') this.inventory.ghost = savedInv.ghost;
@@ -603,6 +603,7 @@ import { pollGamepadState } from './gamepad.js';
                         if (this.tRex.jumping) {
                             this.tRex.setSpeedDrop();
                         } else if (!this.tRex.ducking) {
+                            this.playSfx('duck');
                             this.tRex.setDuck(true);
                         }
                     }
@@ -667,7 +668,7 @@ import { pollGamepadState } from './gamepad.js';
                         this.spawnParticles(brokenObs.xPos + 10, brokenObs.yPos + 15);
                     }
                     this.shieldTimer = 0;
-                    this.shieldCooldown = 3000;
+                    this.shieldCooldown = COMBAT_TIMINGS.SHIELD_COOLDOWN;
                     collision = false;
                 }
 
@@ -782,25 +783,41 @@ import { pollGamepadState } from './gamepad.js';
          * @param {Event} e
          */
         onKeyDown: function (e) {
-            if (this.audioContext && this.audioContext.state === 'suspended') {
-                this.audioContext.resume();
+            if (!this.audioContext) {
+                this.loadSounds();
+            } else if (this.audioContext.state === 'suspended') {
+                this.audioContext.resume().catch(function () {});
             }
             // Prevent native page scrolling whilst tapping on mobile.
             if (IS_MOBILE && this.playing) {
                 e.preventDefault();
             }
 
+            var hudClientX = null;
+            var hudClientY = null;
             if (e.type == Runner.events.TOUCHSTART && e.touches && e.touches[0]) {
-                if (handleHudTouch(this.canvas, e.touches[0].clientX, e.touches[0].clientY, (itemId) => {
-                    selectCombatItem(this, itemId);
-                    this.drawCombat();
+                hudClientX = e.touches[0].clientX;
+                hudClientY = e.touches[0].clientY;
+            } else if (e.type == Runner.events.MOUSEDOWN && e.target == this.canvas &&
+                (e.button == null || e.button < 2) &&
+                typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+                hudClientX = e.clientX;
+                hudClientY = e.clientY;
+            }
+            if (hudClientX !== null && hudClientY !== null) {
+                if (handleHudTouch(this.canvas, hudClientX, hudClientY, (itemId) => {
+                    if (selectCombatItem(this, itemId)) {
+                        this.updateArmoryUI();
+                    }
                 })) {
-                    e.preventDefault();
+                    if (typeof e.preventDefault === 'function') {
+                        e.preventDefault();
+                    }
                     return;
                 }
             }
 
-            if (e.target != this.detailsButton) {
+            if (!this.detailsButton || e.target != this.detailsButton) {
                 if (!this.crashed && (Runner.keycodes.JUMP[e.keyCode] ||
                     e.type == Runner.events.TOUCHSTART)) {
                     if (!this.playing) {
@@ -836,7 +853,7 @@ import { pollGamepadState } from './gamepad.js';
                 }
             }
 
-            if (e.key && /^[qwerasdf]$/i.test(e.key)) {
+            if (e.key && /^[qwer]$/i.test(e.key)) {
                 this.selectWeapon(e.key.toLowerCase());
             }
 
@@ -857,7 +874,7 @@ import { pollGamepadState } from './gamepad.js';
 
         saveInventory: function () {
             try {
-                localStorage.setItem('dino404_inventory', JSON.stringify(this.inventory));
+                localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(this.inventory));
             } catch (e) {}
         },
 
@@ -867,20 +884,12 @@ import { pollGamepadState } from './gamepad.js';
         },
 
         selectWeapon: function (key) {
-            if (key === 'q' || key === 'w') {
-                var defId = key === 'q' ? 'shield' : 'ghost';
-                if ((this.inventory[defId] || 0) <= 0) return;
-                this.equippedDefense = defId;
-                if (!this.playing) this.drawCombat();
-                return;
+            var keyMap = { q: 'shield', w: 'ghost', e: 'sword', r: 'magic' };
+            var itemId = keyMap[String(key || '').toLowerCase()];
+            if (!itemId) return;
+            if (selectCombatItem(this, itemId)) {
+                this.updateArmoryUI();
             }
-            if (key !== 'e' && key !== 'r') return;
-            var atkId = key === 'e' ? 'sword' : 'magic';
-            if ((this.inventory[atkId] || 0) <= 0) return;
-            this.equippedWeapon = atkId === 'sword'
-                ? { key: 'sword', type: 'melee', name: 'Espada (Melee)' }
-                : { key: 'magic', type: 'ranged', name: 'Magia (Arremessável)' };
-            if (!this.playing) this.drawCombat();
         },
 
         triggerAttack: function () {
@@ -1168,7 +1177,7 @@ import { pollGamepadState } from './gamepad.js';
                 this.highestScore = Math.ceil(this.distanceRan);
                 this.distanceMeter.setHighScore(this.highestScore);
                 try {
-                    localStorage.setItem('dino404_high_score', String(this.highestScore));
+                    localStorage.setItem(STORAGE_KEYS.HIGH_SCORE, String(this.highestScore));
                 } catch (e) {}
             }
 
@@ -1222,6 +1231,7 @@ import { pollGamepadState } from './gamepad.js';
                 this.projectiles = [];
                 this.rangedCooldown = 0;
                 this.gifts = [];
+                this.particles = [];
                 this.giftSpawnTimer = 0;
                 this.playSfx('restart');
                 this.invert(true);
@@ -1276,7 +1286,7 @@ import { pollGamepadState } from './gamepad.js';
          * @param {SoundBuffer} soundBuffer
          */
         playSound: function (soundBuffer) {
-            if (soundBuffer) {
+            if (soundBuffer && this.audioContext) {
                 var sourceNode = this.audioContext.createBufferSource();
                 sourceNode.buffer = soundBuffer;
                 sourceNode.connect(this.audioContext.destination);

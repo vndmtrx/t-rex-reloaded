@@ -58,10 +58,12 @@ export function handleHudTouch(canvas, clientX, clientY, onSelect) {
         return false;
     }
 
-    // Coordenadas lógicas do canvas (respeita largura dinâmica e altura 185)
-    const logicalWidth = canvas.width ? (canvas.width / (window.devicePixelRatio || 1)) : 600;
+    // Coordenadas lógicas do canvas (alinhadas com Runner.updateCanvasScaling)
+    const logicalWidth = parseFloat(canvas.style.width) ||
+        (canvas.width / (Math.floor(window.devicePixelRatio) || 1)) || 600;
+    const logicalHeight = parseFloat(canvas.style.height) || 185;
     const scaleX = logicalWidth / rect.width;
-    const scaleY = 185 / rect.height;
+    const scaleY = logicalHeight / rect.height;
     const x = (clientX - rect.left) * scaleX;
     const y = (clientY - rect.top) * scaleY;
 
