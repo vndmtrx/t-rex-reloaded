@@ -38,15 +38,11 @@
     [data-theme="dark"] .mobile-combat-btn:active {
       background: rgba(55, 55, 55, 0.92);
     }
-    .floating-controls {
+    .theme-toggle-btn {
       position: fixed;
       right: 18px;
       bottom: 18px;
       z-index: 50;
-      display: flex;
-      gap: 8px;
-    }
-    .theme-toggle-btn {
       width: 40px;
       height: 40px;
       border-radius: 50%;
@@ -317,15 +313,11 @@
     <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   </div>
 
-  <div class="floating-controls">
-    <button type="button" id="pause-toggle" class="theme-toggle-btn" title="Pausar / Retomar (P)" aria-label="Pausar ou retomar">⏸</button>
-    <button type="button" id="mute-toggle" class="theme-toggle-btn" title="Silenciar / Ativar som (M)" aria-label="Silenciar ou ativar som">🔊</button>
-    <button type="button" id="theme-toggle" class="theme-toggle-btn" title="Alternar tema" aria-label="Alternar tema">
-      <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-        <path id="theme-icon-path"></path>
-      </svg>
-    </button>
-  </div>
+  <button type="button" id="theme-toggle" class="theme-toggle-btn" title="Alternar tema" aria-label="Alternar tema">
+    <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+      <path id="theme-icon-path"></path>
+    </svg>
+  </button>
 
   <script>
     if ('serviceWorker' in navigator) {
@@ -361,39 +353,6 @@
           document.documentElement.setAttribute('data-theme', next);
           setIcon(next);
           btn.blur();
-        });
-      }
-
-      var pauseBtn = document.getElementById('pause-toggle');
-      if (pauseBtn) {
-        pauseBtn.addEventListener('click', function (e) {
-          e.preventDefault();
-          var r = window.Runner && window.Runner.instance_;
-          if (r && r.playing) {
-            if (r.paused) {
-              r.play();
-              pauseBtn.textContent = '⏸';
-            } else {
-              r.stop();
-              pauseBtn.textContent = '▶';
-            }
-          }
-          pauseBtn.blur();
-        });
-      }
-
-      var muteBtn = document.getElementById('mute-toggle');
-      if (muteBtn) {
-        var isMuted = localStorage.getItem('dino404_muted') === '1';
-        muteBtn.textContent = isMuted ? '🔇' : '🔊';
-        muteBtn.addEventListener('click', function (e) {
-          e.preventDefault();
-          var r = window.Runner && window.Runner.instance_;
-          var nextMuted = !(localStorage.getItem('dino404_muted') === '1');
-          localStorage.setItem('dino404_muted', nextMuted ? '1' : '0');
-          if (r) r.muted = nextMuted;
-          muteBtn.textContent = nextMuted ? '🔇' : '🔊';
-          muteBtn.blur();
         });
       }
     })();
