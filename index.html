@@ -363,6 +363,39 @@
           btn.blur();
         });
       }
+
+      var pauseBtn = document.getElementById('pause-toggle');
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          var r = window.Runner && window.Runner.instance_;
+          if (r && r.playing) {
+            if (r.paused) {
+              r.play();
+              pauseBtn.textContent = '⏸';
+            } else {
+              r.stop();
+              pauseBtn.textContent = '▶';
+            }
+          }
+          pauseBtn.blur();
+        });
+      }
+
+      var muteBtn = document.getElementById('mute-toggle');
+      if (muteBtn) {
+        var isMuted = localStorage.getItem('dino404_muted') === '1';
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+        muteBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          var r = window.Runner && window.Runner.instance_;
+          var nextMuted = !(localStorage.getItem('dino404_muted') === '1');
+          localStorage.setItem('dino404_muted', nextMuted ? '1' : '0');
+          if (r) r.muted = nextMuted;
+          muteBtn.textContent = nextMuted ? '🔇' : '🔊';
+          muteBtn.blur();
+        });
+      }
     })();
   </script>
 </body>
