@@ -226,13 +226,28 @@
       opacity: 1;
       background: rgba(240, 240, 240, 0.92);
     }
+    .page-header-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .page-header-logo {
+      width: 48px;
+      height: auto;
+      image-rendering: pixelated;
+    }
   </style>
   <script type="module" src="index.js"></script>
 </head>
 <body id="t" class="offline">
   <div class="page-wrap">
     <div class="page-header">
-      <div><strong>t-rex-reloaded</strong></div>
+      <div class="page-header-brand">
+        <img class="page-header-logo" src="assets/default_200_percent/200-disabled.png" alt="t-rex-reloaded">
+        <strong>t-rex-reloaded</strong>
+      </div>
     </div>
 
     <div id="main-frame-error" class="interstitial-wrapper">
