@@ -1,4 +1,4 @@
-const CACHE_NAME = 't-rex-reloaded-v2';
+const CACHE_NAME = 't-rex-reloaded-v1';
 const ASSETS = [
   './',
   './index.html',
