@@ -1221,28 +1221,17 @@ import { pollGamepadState } from './gamepad.js';
             }
 
             // Desenha HUD de habilidades no canto superior esquerdo (alinhado ao HI score)
-            const hudItems = HUD_ITEMS;
-            ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.textBaseline = 'top';
-            for (var h = 0; h < hudItems.length; h++) {
-                var item = hudItems[h];
-                var hx = 10 + h * 32;
-                var hy = 7;
-                var count = this.inventory[item.id] || 0;
-                var onCooldown = (item.id === 'shield' && (this.shieldCooldown > 0 || this.shieldTimer > 0)) ||
-                    (item.id === 'ghost' && (this.ghostCooldown > 0 || this.ghostTimer > 0)) ||
-                    (item.id === 'sword' && this.meleeCooldown > 0) ||
-                    (item.id === 'magic' && this.rangedCooldown > 0);
-                ctx.save();
-                ctx.globalAlpha = (count > 0 && !onCooldown) ? 1 : 0.3;
-                ctx.fillText(item.label, hx, hy);
-                this.drawArmoryIcon(ctx, item.id, hx + 6, hy + 5, 14);
-                ctx.fillText(String(count), hx + 20, hy + 15);
-                if (this.equippedWeapon.key === item.id || this.equippedDefense === item.id) {
-                    ctx.fillRect(hx, hy + 25, 26, 2);
-                }
-                ctx.restore();
-            }
+            drawHud(ctx, {
+                inventory: this.inventory,
+                shieldCooldown: this.shieldCooldown,
+                shieldTimer: this.shieldTimer,
+                ghostCooldown: this.ghostCooldown,
+                ghostTimer: this.ghostTimer,
+                meleeCooldown: this.meleeCooldown,
+                rangedCooldown: this.rangedCooldown,
+                equippedWeaponKey: this.equippedWeapon.key,
+                equippedDefense: this.equippedDefense
+            }, this.drawArmoryIcon.bind(this));
 
             // Draw shield
             if (this.shieldTimer > 0) {
