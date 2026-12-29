@@ -662,7 +662,10 @@ import { pollGamepadState } from './gamepad.js';
                     checkForCollision(this.horizon.obstacles[0], this.tRex);
 
                 if (collision && this.shieldTimer > 0) {
-                    this.horizon.obstacles.shift();
+                    var brokenObs = this.horizon.obstacles.shift();
+                    if (brokenObs) {
+                        this.spawnParticles(brokenObs.xPos + 10, brokenObs.yPos + 15);
+                    }
                     this.shieldTimer = 0;
                     this.shieldCooldown = 3000;
                     collision = false;
@@ -1042,6 +1045,19 @@ import { pollGamepadState } from './gamepad.js';
             } catch (e) {}
         },
 
+        spawnParticles: function (x, y) {
+            for (var i = 0; i < 10; i++) {
+                this.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.3) * 4.5,
+                    vy: -Math.random() * 4 - 1,
+                    size: 3,
+                    life: 350
+                });
+            }
+        },
+
         playTone: function (type, startFreq, endFreq, durationSec, volume) {
             if (!this.audioContext || this.muted) return;
             try {
@@ -1105,6 +1121,7 @@ import { pollGamepadState } from './gamepad.js';
                         meleeX + meleeW > obs.xPos &&
                         meleeY < obs.yPos + obs.typeConfig.height &&
                         meleeY + meleeH > obs.yPos) {
+                        this.spawnParticles(obs.xPos + obsW / 2, obs.yPos + obs.typeConfig.height / 2);
                         obstacles.splice(i, 1);
                     }
                 }
@@ -1125,10 +1142,23 @@ import { pollGamepadState } from './gamepad.js';
                         proj.x + proj.width > o.xPos &&
                         proj.y < o.yPos + o.typeConfig.height &&
                         proj.y + proj.height > o.yPos) {
+                        this.spawnParticles(o.xPos + oW / 2, o.yPos + o.typeConfig.height / 2);
                         obstacles.splice(j, 1);
                         this.projectiles.splice(p, 1);
                         break;
                     }
+                }
+            }
+
+            // Atualiza partículas de impacto
+            for (var pt = this.particles.length - 1; pt >= 0; pt--) {
+                var part = this.particles[pt];
+                part.x += part.vx * (deltaTime / 16.67);
+                part.y += part.vy * (deltaTime / 16.67);
+                part.vy += 0.18 * (deltaTime / 16.67);
+                part.life -= deltaTime;
+                if (part.life <= 0) {
+                    this.particles.splice(pt, 1);
                 }
             }
 
